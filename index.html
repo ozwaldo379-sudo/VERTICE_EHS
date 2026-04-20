@@ -1,0 +1,1109 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VÉRTICE EHS — Manifiesto Operativo y Legal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Manrope', 'sans-serif'],
+                        display: ['Space Grotesk', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Manrope', sans-serif; background: #050505; color: #fff; overflow-x: hidden; }
+
+        #preloader {
+            position: fixed; inset: 0; z-index: 9999;
+            background: #050505;
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            transition: opacity 0.6s ease, visibility 0.6s ease;
+        }
+        #preloader.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+        .loader-bar-track {
+            width: 200px; height: 2px; background: rgba(255,255,255,0.08);
+            border-radius: 2px; margin-top: 24px; overflow: hidden;
+        }
+        .loader-bar-fill {
+            height: 100%; width: 0%; background: #10b981;
+            border-radius: 2px; transition: width 0.3s ease;
+        }
+
+        .noise-overlay {
+            position: fixed; inset: 0; z-index: 9000; pointer-events: none;
+            opacity: 0.035;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+            background-size: 128px 128px;
+        }
+
+        .scanlines {
+            position: fixed; inset: 0; z-index: 8999; pointer-events: none;
+            background: repeating-linear-gradient(
+                0deg, transparent, transparent 2px,
+                rgba(0,0,0,0.03) 2px, rgba(0,0,0,0.03) 4px
+            );
+        }
+
+        #scroll-progress {
+            position: fixed; top: 0; left: 0; height: 2px; z-index: 8000;
+            background: linear-gradient(90deg, #10b981, #34d399, #06b6d4);
+            width: 0%; transition: width 0.1s linear;
+            box-shadow: 0 0 12px rgba(16,185,129,0.5);
+        }
+
+        #particle-canvas {
+            position: fixed; inset: 0; z-index: 0; pointer-events: none;
+        }
+
+        .glass-card {
+            background: rgba(255,255,255,0.02);
+            backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255,255,255,0.06);
+            border-radius: 16px;
+            transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .glass-card:hover {
+            background: rgba(255,255,255,0.04);
+            border-color: rgba(16,185,129,0.2);
+            box-shadow: 0 0 40px -10px rgba(16,185,129,0.1);
+            transform: translateY(-4px);
+        }
+
+        .animated-border {
+            position: relative; overflow: hidden; border-radius: 16px;
+        }
+        .animated-border::before {
+            content: ''; position: absolute; inset: 0; z-index: -1;
+            border-radius: 16px; padding: 1px;
+            background: conic-gradient(from var(--angle, 0deg), transparent 60%, #10b981 80%, transparent 100%);
+            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor; mask-composite: exclude;
+            animation: rotateBorder 6s linear infinite;
+        }
+        @keyframes rotateBorder { to { --angle: 360deg; } }
+        @property --angle { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
+
+        .gradient-text {
+            background: linear-gradient(135deg, #ffffff 0%, #10b981 50%, #06b6d4 100%);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .gradient-text-warm {
+            background: linear-gradient(135deg, #ffffff 0%, #f59e0b 50%, #ef4444 100%);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .glow-emerald { box-shadow: 0 0 30px rgba(16,185,129,0.15), 0 0 60px rgba(16,185,129,0.05); }
+        .glow-dot { box-shadow: 0 0 8px rgba(16,185,129,0.8), 0 0 20px rgba(16,185,129,0.3); }
+
+        .reveal { opacity: 0; transform: translateY(40px); }
+
+        .tab-btn {
+            padding: 10px 20px; border-radius: 10px; font-size: 13px; font-weight: 600;
+            letter-spacing: 0.05em; cursor: pointer; transition: all 0.3s ease;
+            background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06);
+            color: rgba(255,255,255,0.5); white-space: nowrap;
+        }
+        .tab-btn:hover { color: rgba(255,255,255,0.8); background: rgba(255,255,255,0.06); }
+        .tab-btn.active {
+            background: rgba(16,185,129,0.12); border-color: rgba(16,185,129,0.3);
+            color: #10b981; box-shadow: 0 0 20px rgba(16,185,129,0.1);
+        }
+        .tab-panel { display: none; animation: fadeInTab 0.4s ease; }
+        .tab-panel.active { display: grid; }
+        @keyframes fadeInTab { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .course-card {
+            background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05);
+            border-radius: 12px; padding: 20px; transition: all 0.3s ease;
+        }
+        .course-card:hover {
+            background: rgba(255,255,255,0.04); border-color: rgba(16,185,129,0.15);
+            transform: translateY(-2px);
+        }
+
+        .pillar-num {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 120px; font-weight: 700; line-height: 1;
+            color: rgba(16,185,129,0.04); position: absolute;
+            top: -20px; right: 16px; pointer-events: none;
+        }
+
+        .float-shape {
+            position: absolute; border-radius: 50%; pointer-events: none;
+            filter: blur(80px); opacity: 0.15;
+        }
+
+        .stat-value {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 48px; font-weight: 700; line-height: 1;
+        }
+
+        .section-divider {
+            width: 100%; height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.08) 30%, rgba(255,255,255,0.08) 70%, transparent);
+        }
+
+        .side-nav { position: fixed; right: 24px; top: 50%; transform: translateY(-50%); z-index: 7000; }
+        .side-nav-dot {
+            width: 8px; height: 8px; border-radius: 50%; margin: 12px 0;
+            background: rgba(255,255,255,0.15); cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .side-nav-dot.active {
+            background: #10b981; box-shadow: 0 0 10px rgba(16,185,129,0.5);
+            transform: scale(1.4);
+        }
+
+        .hero-grid {
+            position: absolute; inset: 0;
+            background-image:
+                linear-gradient(rgba(255,255,255,0.02) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px);
+            background-size: 60px 60px;
+            mask-image: radial-gradient(ellipse 70% 60% at 50% 40%, black 20%, transparent 70%);
+            -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 40%, black 20%, transparent 70%);
+        }
+
+        .marquee-track {
+            display: flex; gap: 48px; animation: marquee 30s linear infinite;
+        }
+        @keyframes marquee {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-50%); }
+        }
+
+        .logo-backdrop {
+            position: relative;
+            display: inline-block;
+        }
+        .logo-backdrop::before {
+            content: '';
+            position: absolute;
+            inset: -30px -50px;
+            background: radial-gradient(ellipse at center, rgba(255,255,255,0.06) 0%, rgba(16,185,129,0.03) 40%, transparent 70%);
+            border-radius: 40px;
+            z-index: -1;
+        }
+        .logo-backdrop::after {
+            content: '';
+            position: absolute;
+            inset: -15px -30px;
+            background: rgba(255,255,255,0.025);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-radius: 24px;
+            border: 1px solid rgba(255,255,255,0.04);
+            z-index: -1;
+        }
+
+        .footer-logo-backdrop {
+            position: relative;
+            display: inline-block;
+        }
+        .footer-logo-backdrop::before {
+            content: '';
+            position: absolute;
+            inset: -16px -30px;
+            background: rgba(255,255,255,0.025);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border-radius: 16px;
+            border: 1px solid rgba(255,255,255,0.04);
+            z-index: -1;
+        }
+
+        .contraportada {
+            position: relative;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+        .contraportada-bg {
+            position: absolute; inset: 0;
+            background:
+                radial-gradient(ellipse 50% 50% at 50% 50%, rgba(255,255,255,0.03) 0%, transparent 60%),
+                radial-gradient(ellipse 80% 60% at 50% 50%, rgba(16,185,129,0.02) 0%, transparent 70%);
+        }
+        .contraportada-grid {
+            position: absolute; inset: 0;
+            background-image:
+                linear-gradient(rgba(255,255,255,0.015) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,255,255,0.015) 1px, transparent 1px);
+            background-size: 80px 80px;
+            mask-image: radial-gradient(ellipse 60% 60% at 50% 50%, black 10%, transparent 70%);
+            -webkit-mask-image: radial-gradient(ellipse 60% 60% at 50% 50%, black 10%, transparent 70%);
+        }
+        .metal-logo-frame {
+            position: relative;
+            padding: 3px;
+            border-radius: 24px;
+            background: linear-gradient(135deg, rgba(255,255,255,0.1), rgba(16,185,129,0.15), rgba(255,255,255,0.05));
+        }
+        .metal-logo-inner {
+            border-radius: 22px;
+            overflow: hidden;
+            background: rgba(10,10,10,0.9);
+            backdrop-filter: blur(8px);
+        }
+
+        /* Specialist card hover */
+        .specialist-card {
+            background: rgba(255,255,255,0.02);
+            backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255,255,255,0.06);
+            border-radius: 16px;
+            transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .specialist-card:hover {
+            background: rgba(255,255,255,0.04);
+            border-color: rgba(16,185,129,0.2);
+            box-shadow: 0 0 40px -10px rgba(16,185,129,0.1);
+            transform: translateY(-4px);
+        }
+
+        @media (max-width: 768px) {
+            .side-nav { display: none; }
+            .stat-value { font-size: 32px; }
+            .pillar-num { font-size: 80px; }
+            .tab-btn { padding: 8px 14px; font-size: 11px; }
+            .logo-backdrop::before { inset: -20px -30px; }
+            .logo-backdrop::after { inset: -10px -18px; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- ===================== PRELOADER ===================== -->
+<div id="preloader">
+    <img src="https://z-cdn-media.chatglm.cn/files/bd9f2e19-3f69-449d-904d-61e7c2c86a8e.png?auth_key=1876662757-c52ef375823340c7aebf21dc4f6df6fe-0-724bd84d8f5eec9d5300a7b9e1f2088f" alt="VÉRTICE EHS" width="120" style="opacity:0.7; filter: brightness(1.2);">
+    <div class="loader-bar-track">
+        <div class="loader-bar-fill" id="loader-fill"></div>
+    </div>
+    <p style="margin-top:16px; font-size:11px; letter-spacing:0.2em; text-transform:uppercase; color:rgba(255,255,255,0.3);">Cargando blindaje operativo</p>
+</div>
+
+<!-- ===================== TEXTURE OVERLAYS ===================== -->
+<div class="noise-overlay"></div>
+<div class="scanlines"></div>
+<div id="scroll-progress"></div>
+<canvas id="particle-canvas"></canvas>
+
+<!-- ===================== SIDE NAVIGATION ===================== -->
+<nav class="side-nav" id="side-nav">
+    <div class="side-nav-dot active" data-section="hero" title="Inicio"></div>
+    <div class="side-nav-dot" data-section="manifiesto" title="Manifiesto"></div>
+    <div class="side-nav-dot" data-section="adn" title="ADN"></div>
+    <div class="side-nav-dot" data-section="pilares" title="Pilares"></div>
+    <div class="side-nav-dot" data-section="tecnologia" title="Tecnología"></div>
+    <div class="side-nav-dot" data-section="servicios" title="Servicios"></div>
+    <div class="side-nav-dot" data-section="catalogo" title="Catálogo"></div>
+    <div class="side-nav-dot" data-section="contacto" title="Contacto"></div>
+</nav>
+
+<!-- ===================== HERO ===================== -->
+<section id="hero" class="relative min-h-screen flex items-center justify-center px-6 overflow-hidden">
+    <div class="hero-grid"></div>
+    <div class="float-shape" style="width:600px;height:600px;background:#10b981;top:-200px;right:-200px;"></div>
+    <div class="float-shape" style="width:400px;height:400px;background:#06b6d4;bottom:-100px;left:-100px;opacity:0.08;"></div>
+
+    <div class="relative z-10 text-center max-w-5xl mx-auto">
+        <div class="logo-backdrop mb-10 reveal">
+            <img
+                src="https://z-cdn-media.chatglm.cn/files/bd9f2e19-3f69-449d-904d-61e7c2c86a8e.png?auth_key=1876662757-c52ef375823340c7aebf21dc4f6df6fe-0-724bd84d8f5eec9d5300a7b9e1f2088f"
+                alt="VÉRTICE EHS"
+                class="h-20 md:h-24 w-auto"
+                style="filter: brightness(1.15);"
+            >
+        </div>
+
+        <p class="reveal text-xs font-semibold tracking-[0.3em] uppercase text-emerald-400/80 mb-6">Consultoría Senior en Seguridad, Salud y Medio Ambiente</p>
+
+        <h1 class="reveal font-display text-5xl md:text-7xl lg:text-8xl font-bold tracking-tight leading-[0.95] mb-8">
+            <span class="block text-white">VÉRTICE</span>
+            <span class="block gradient-text">EHS</span>
+        </h1>
+
+        <p class="reveal text-lg md:text-xl text-white/50 font-light max-w-2xl mx-auto mb-12 leading-relaxed">
+            No somos gestores de firmas. Somos la línea de defensa definitiva entre tu patrimonio y las sanciones federales.
+        </p>
+
+        <div class="reveal flex flex-col sm:flex-row gap-4 justify-center">
+            <a href="#contacto" class="inline-flex items-center justify-center gap-2 px-8 py-4 bg-white text-black text-sm font-bold rounded-xl hover:bg-emerald-50 hover:scale-105 transition-all duration-300" style="box-shadow: 0 0 30px rgba(16,185,129,0.2);">
+                <i data-lucide="shield-check" class="w-4 h-4"></i>
+                Blindar Mi Operación
+            </a>
+            <a href="#manifiesto" class="inline-flex items-center justify-center gap-2 px-8 py-4 border border-white/10 text-white/70 text-sm font-semibold rounded-xl hover:border-emerald-500/30 hover:text-white transition-all duration-300">
+                <i data-lucide="arrow-down" class="w-4 h-4"></i>
+                Conocer Más
+            </a>
+        </div>
+    </div>
+
+    <div class="absolute bottom-10 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 opacity-40">
+        <span class="text-[10px] tracking-[0.2em] uppercase">Scroll</span>
+        <div class="w-px h-8 bg-gradient-to-b from-white/40 to-transparent"></div>
+    </div>
+</section>
+
+<!-- ===================== STATS BAR ===================== -->
+<section class="relative z-10 py-16 border-y border-white/5">
+    <div class="max-w-6xl mx-auto px-6 grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
+        <div class="reveal">
+            <div class="stat-value text-white" data-count="2.8" data-suffix="M+">$0</div>
+            <p class="text-xs text-white/40 mt-2 tracking-wider uppercase">Multa Máxima STPS</p>
+        </div>
+        <div class="reveal">
+            <div class="stat-value gradient-text" data-count="29" data-suffix="">0</div>
+            <p class="text-xs text-white/40 mt-2 tracking-wider uppercase">Programas de Capacitación</p>
+        </div>
+        <div class="reveal">
+            <div class="stat-value gradient-text" data-count="100" data-suffix="%">0</div>
+            <p class="text-xs text-white/40 mt-2 tracking-wider uppercase">Auditabilidad Digital</p>
+        </div>
+        <div class="reveal">
+            <div class="stat-value text-white" data-count="0" data-suffix="">0</div>
+            <p class="text-xs text-white/40 mt-2 tracking-wider uppercase">Tolerancia al Cumplimiento Falso</p>
+        </div>
+    </div>
+</section>
+
+<!-- ===================== MANIFIESTO ===================== -->
+<section id="manifiesto" class="relative z-10 py-24 md:py-40 px-6">
+    <div class="float-shape" style="width:500px;height:500px;background:#ef4444;top:50%;left:-200px;transform:translateY(-50%);opacity:0.04;"></div>
+    <div class="max-w-4xl mx-auto text-center">
+        <p class="reveal text-xs font-semibold tracking-[0.3em] uppercase text-red-400/60 mb-8">Nuestra Razón de Ser</p>
+        <h2 class="reveal font-display text-3xl md:text-5xl lg:text-6xl font-bold tracking-tight leading-tight mb-10">
+            La seguridad que se queda en papel es un
+            <span class="gradient-text-warm">suicidio financiero</span>
+            disfrazado de cumplimiento.
+        </h2>
+        <div class="reveal glass-card p-8 md:p-12 text-left max-w-3xl mx-auto">
+            <p class="text-white/60 text-base md:text-lg font-light leading-relaxed mb-6">
+                El riesgo es real, las exigencias de la STPS no van a desaparecer, y tener carpetas llenas de firmas falsas no va a detener un accidente fatal ni evitará la clausura de tu planta.
+            </p>
+            <p class="text-white/60 text-base md:text-lg font-light leading-relaxed mb-8">
+                Si buscas una agencia de trámites que te venda formatos copiados para "salir del paso" y fingir que cumples, <strong class="text-white font-semibold">te lo decimos de frente: no somos para ti.</strong>
+            </p>
+            <div class="flex items-start gap-3 p-4 rounded-xl bg-red-500/5 border border-red-500/10">
+                <i data-lucide="alert-triangle" class="w-5 h-5 text-red-400 mt-0.5 flex-shrink-0"></i>
+                <p class="text-sm text-white/50">
+                    No buscamos un falso "ganar-ganar" que ponga en riesgo tu operación. Somos la línea de defensa definitiva entre tu patrimonio, la libertad de tus representantes legales y la integridad de tu personal.
+                </p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<div class="section-divider max-w-6xl mx-auto"></div>
+
+<!-- ===================== ADN ===================== -->
+<section id="adn" class="relative z-10 py-24 md:py-40 px-6">
+    <div class="max-w-6xl mx-auto">
+        <div class="grid lg:grid-cols-2 gap-16 items-center">
+            <div>
+                <p class="reveal text-xs font-semibold tracking-[0.3em] uppercase text-emerald-400/60 mb-6">Nuestro ADN</p>
+                <h2 class="reveal font-display text-3xl md:text-5xl font-bold tracking-tight leading-tight mb-8">
+                    Experiencia de <span class="gradient-text">Trinchera</span> y Autoridad Normativa
+                </h2>
+                <p class="reveal text-white/50 text-base font-light leading-relaxed mb-8">
+                    El mercado está lleno de teóricos que leen el Diario Oficial de la Federación pero colapsan cuando pisan una línea de producción real.
+                </p>
+                <p class="reveal text-white/50 text-base font-light leading-relaxed mb-10">
+                    Nosotros hablamos tu mismo idioma porque <strong class="text-white font-semibold">nuestra genética es operativa.</strong> Nuestros servicios son ejecutados por Ingenieros Especialistas que han sudado la camiseta como Gerentes EHS en industrias de alto riesgo.
+                </p>
+                <div class="reveal flex items-center gap-3 p-5 rounded-xl bg-emerald-500/5 border border-emerald-500/10">
+                    <i data-lucide="target" class="w-5 h-5 text-emerald-400 flex-shrink-0"></i>
+                    <p class="text-sm text-white/60">
+                        Sabemos exactamente lo que implica tener a un inspector federal en la puerta exigiendo los DC-3 mientras la línea principal está detenida y el corporativo exige números de producción.
+                    </p>
+                </div>
+            </div>
+            <div class="space-y-5">
+                <div class="reveal animated-border glass-card p-6">
+                    <div class="flex items-start gap-4">
+                        <div class="w-10 h-10 rounded-lg bg-emerald-500/10 flex items-center justify-center flex-shrink-0">
+                            <i data-lucide="hard-hat" class="w-5 h-5 text-emerald-400"></i>
+                        </div>
+                        <div>
+                            <h4 class="text-white font-semibold text-sm mb-1">Líderes de Piso</h4>
+                            <p class="text-white/40 text-sm font-light">Ingenieros que han operado como Gerentes EHS en industrias de alto riesgo y manufactura real.</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="reveal animated-border glass-card p-6">
+                    <div class="flex items-start gap-4">
+                        <div class="w-10 h-10 rounded-lg bg-emerald-500/10 flex items-center justify-center flex-shrink-0">
+                            <i data-lucide="scale" class="w-5 h-5 text-emerald-400"></i>
+                        </div>
+                        <div>
+                            <h4 class="text-white font-semibold text-sm mb-1">Autoridad Normativa</h4>
+                            <p class="text-white/40 text-sm font-light">Empatía táctica frente a inspectores de STPS, PROFEPA y Protección Civil. Sustento legal en cada control.</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="reveal animated-border glass-card p-6">
+                    <div class="flex items-start gap-4">
+                        <div class="w-10 h-10 rounded-lg bg-emerald-500/10 flex items-center justify-center flex-shrink-0">
+                            <i data-lucide="wrench" class="w-5 h-5 text-emerald-400"></i>
+                        </div>
+                        <div>
+                            <h4 class="text-white font-semibold text-sm mb-1">Ingeniería Aplicada</h4>
+                            <p class="text-white/40 text-sm font-light">Resolvemos hallazgos críticos antes de que muten en multas de millones o paros de línea.</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="reveal animated-border glass-card p-6">
+                    <div class="flex items-start gap-4">
+                        <div class="w-10 h-10 rounded-lg bg-emerald-500/10 flex items-center justify-center flex-shrink-0">
+                            <i data-lucide="file-check-2" class="w-5 h-5 text-emerald-400"></i>
+                        </div>
+                        <div>
+                            <h4 class="text-white font-semibold text-sm mb-1">Blindaje Legal Integral</h4>
+                            <p class="text-white/40 text-sm font-light">Estricto cumplimiento al Artículo 132, Fracción XVI de la LFT y el RFSHMAT.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<div class="section-divider max-w-6xl mx-auto"></div>
+
+<!-- ===================== 5 PILARES ===================== -->
+<section id="pilares" class="relative z-10 py-24 md:py-40 px-6">
+    <div class="max-w-6xl mx-auto">
+        <div class="text-center mb-20">
+            <p class="reveal text-xs font-semibold tracking-[0.3em] uppercase text-emerald-400/60 mb-6">Metodología</p>
+            <h2 class="reveal font-display text-3xl md:text-5xl font-bold tracking-tight">
+                Los 5 Pilares de la Experiencia <span class="gradient-text">Vértice</span>
+            </h2>
+            <p class="reveal text-white/40 mt-4 text-base font-light max-w-xl mx-auto">Cómo transformamos el rigor normativo en blindaje operativo real.</p>
+        </div>
+
+        <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-5">
+            <div class="reveal glass-card p-8 relative overflow-hidden lg:col-span-2">
+                <div class="pillar-num">01</div>
+                <div class="relative z-10">
+                    <div class="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center mb-4">
+                        <i data-lucide="crosshair" class="w-4 h-4 text-emerald-400"></i>
+                    </div>
+                    <h3 class="text-white font-bold text-lg mb-3">Rigor Pragmático</h3>
+                    <p class="text-xs text-emerald-400/70 font-semibold tracking-wider uppercase mb-3">Del DOF a la Línea de Fuego</p>
+                    <p class="text-white/40 text-sm font-light leading-relaxed">Destruimos el mito de que cumplir con la ley es burocrático. Traducimos las exigencias más densas de la STPS (NOM-030, NOM-019, NOM-004) en soluciones de campo concretas y a prueba de errores. ROI irrefutable: reducción drástica de tu prima de riesgo ante el IMSS y cero clausuras.</p>
+                </div>
+            </div>
+            <div class="reveal glass-card p-8 relative overflow-hidden">
+                <div class="pillar-num">02</div>
+                <div class="relative z-10">
+                    <div class="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center mb-4">
+                        <i data-lucide="eye" class="w-4 h-4 text-emerald-400"></i>
+                    </div>
+                    <h3 class="text-white font-bold text-lg mb-3">Transparencia Radical</h3>
+                    <p class="text-xs text-emerald-400/70 font-semibold tracking-wider uppercase mb-3">Empatía Táctica</p>
+                    <p class="text-white/40 text-sm font-light leading-relaxed">No te decimos lo que quieres escuchar ni inflamos diagnósticos. Te entregamos la radiografía exacta de tus riesgos penales y administrativos; etiquetamos las fallas sin anestesia.</p>
+                </div>
+            </div>
+            <div class="reveal glass-card p-8 relative overflow-hidden">
+                <div class="pillar-num">03</div>
+                <div class="relative z-10">
+                    <div class="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center mb-4">
+                        <i data-lucide="equal" class="w-4 h-4 text-emerald-400"></i>
+                    </div>
+                    <h3 class="text-white font-bold text-lg mb-3">Democratización de la Seguridad</h3>
+                    <p class="text-xs text-emerald-400/70 font-semibold tracking-wider uppercase mb-3">Fortune 500 Accesible</p>
+                    <p class="text-white/40 text-sm font-light leading-relaxed">El cumplimiento legal impecable no debe ser privilegio exclusivo. Entregamos el máximo estándar normativo, adaptado a tu realidad financiera. Cada peso invertido es un escudo contra la quiebra.</p>
+                </div>
+            </div>
+            <div class="reveal glass-card p-8 relative overflow-hidden">
+                <div class="pillar-num">04</div>
+                <div class="relative z-10">
+                    <div class="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center mb-4">
+                        <i data-lucide="git-merge" class="w-4 h-4 text-emerald-400"></i>
+                    </div>
+                    <h3 class="text-white font-bold text-lg mb-3">Convergencia Operativa</h3>
+                    <p class="text-xs text-emerald-400/70 font-semibold tracking-wider uppercase mb-3">Seguridad que Impulsa</p>
+                    <p class="text-white/40 text-sm font-light leading-relaxed">Somos el vértice donde el rigor de la STPS y la productividad convergen. Diseñamos controles bajo jerarquía estricta que no entorpecen, sino que estandarizan el trabajo seguro para hacerlo más rápido y rentable.</p>
+                </div>
+            </div>
+            <div class="reveal glass-card p-8 relative overflow-hidden">
+                <div class="pillar-num">05</div>
+                <div class="relative z-10">
+                    <div class="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center mb-4">
+                        <i data-lucide="trending-up" class="w-4 h-4 text-emerald-400"></i>
+                    </div>
+                    <h3 class="text-white font-bold text-lg mb-3">Prevención Evolutiva</h3>
+                    <p class="text-xs text-emerald-400/70 font-semibold tracking-wider uppercase mb-3">Rumbo a la Autogestión</p>
+                    <p class="text-white/40 text-sm font-light leading-relaxed">Caminamos a tu lado para estructurar un sistema tan sólido que tu empresa sea candidata natural a reconocimientos federales como el PASST o el Distintivo ELSSA.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<div class="section-divider max-w-6xl mx-auto"></div>
+
+<!-- ===================== TECNOLOGÍA ===================== -->
+<section id="tecnologia" class="relative z-10 py-24 md:py-40 px-6 overflow-hidden">
+    <div class="float-shape" style="width:600px;height:600px;background:#06b6d4;top:-100px;right:-200px;opacity:0.06;"></div>
+    <div class="max-w-6xl mx-auto">
+        <div class="text-center mb-20">
+            <p class="reveal text-xs font-semibold tracking-[0.3em] uppercase text-cyan-400/60 mb-6">Innovación</p>
+            <h2 class="reveal font-display text-3xl md:text-5xl font-bold tracking-tight mb-4">
+                Tecnología <span style="background:linear-gradient(135deg,#fff,#06b6d4);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">EHS 4.0</span>
+            </h2>
+            <p class="reveal text-white/40 text-base font-light max-w-xl mx-auto">La gestión EHS en hojas de cálculo está muerta. Nuestra ventaja competitiva desleal.</p>
+        </div>
+
+        <div class="grid md:grid-cols-3 gap-5">
+            <div class="reveal glass-card p-8 text-center" style="border-color:rgba(6,182,212,0.1);">
+                <div class="w-14 h-14 rounded-2xl bg-cyan-500/10 flex items-center justify-center mx-auto mb-6">
+                    <i data-lucide="database" class="w-7 h-7 text-cyan-400"></i>
+                </div>
+                <h3 class="text-white font-bold text-base mb-3">Automatización Legal</h3>
+                <p class="text-white/40 text-sm font-light leading-relaxed">Digitalizamos tus matrices de requisitos legales. Si un inspector pide tu cumplimiento de la NOM-035 o tu estudio ergonómico NOM-036-1, lo tienes a un clic, encriptado, blindado y 100% auditable.</p>
+            </div>
+            <div class="reveal glass-card p-8 text-center glow-emerald" style="border-color:rgba(6,182,212,0.15);">
+                <div class="w-14 h-14 rounded-2xl bg-cyan-500/10 flex items-center justify-center mx-auto mb-6">
+                    <i data-lucide="brain" class="w-7 h-7 text-cyan-400"></i>
+                </div>
+                <h3 class="text-white font-bold text-base mb-3">IA Preventiva</h3>
+                <p class="text-white/40 text-sm font-light leading-relaxed">Pasamos de la reacción a la predicción. Aplicamos IA para analizar patrones de incidentes y optimizar tu IPERC. Neutralizamos la falla <em>antes</em> del accidente, protegiendo vidas y tu prima de siniestralidad.</p>
+            </div>
+            <div class="reveal glass-card p-8 text-center" style="border-color:rgba(6,182,212,0.1);">
+                <div class="w-14 h-14 rounded-2xl bg-cyan-500/10 flex items-center justify-center mx-auto mb-6">
+                    <i data-lucide="activity" class="w-7 h-7 text-cyan-400"></i>
+                </div>
+                <h3 class="text-white font-bold text-base mb-3">Seguimiento de Ciclo Completo</h3>
+                <p class="text-white/40 text-sm font-light leading-relaxed">No entregamos un diagnóstico para desaparecer. Establecemos KPIs duros, medimos el cierre de brechas y calibramos controles en campo hasta que el riesgo está fulminado de raíz.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<div class="section-divider max-w-6xl mx-auto"></div>
+
+<!-- ===================== SERVICIOS ===================== -->
+<section id="servicios" class="relative z-10 py-24 md:py-40 px-6">
+    <div class="max-w-6xl mx-auto">
+        <div class="text-center mb-20">
+            <p class="reveal text-xs font-semibold tracking-[0.3em] uppercase text-emerald-400/60 mb-6">Arsenal Integral</p>
+            <h2 class="reveal font-display text-3xl md:text-5xl font-bold tracking-tight">
+                Soluciones <span class="gradient-text">EHS</span> de Extremo a Extremo
+            </h2>
+            <p class="reveal text-white/40 mt-4 text-base font-light max-w-xl mx-auto">Ingeniería, Cumplimiento y Protección Civil. No improvisamos.</p>
+        </div>
+
+        <div class="grid lg:grid-cols-2 gap-6">
+            <div class="reveal glass-card p-8 md:p-10">
+                <div class="flex items-center gap-3 mb-8">
+                    <div class="w-10 h-10 rounded-lg bg-emerald-500/10 flex items-center justify-center">
+                        <i data-lucide="microscope" class="w-5 h-5 text-emerald-400"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-white font-bold text-base">Estudios y Mediciones</h3>
+                        <p class="text-white/30 text-xs">Agentes Contaminantes · Equipos Calibrados</p>
+                    </div>
+                </div>
+                <div class="space-y-4">
+                    <div class="flex items-start gap-3 p-3 rounded-lg bg-white/[0.02]">
+                        <div class="w-1.5 h-1.5 rounded-full bg-emerald-400 mt-2 flex-shrink-0"></div>
+                        <div><p class="text-white/70 text-sm font-medium">Iluminación</p><p class="text-white/30 text-xs">NOM-025-STPS · Medición luxométrica</p></div>
+                    </div>
+                    <div class="flex items-start gap-3 p-3 rounded-lg bg-white/[0.02]">
+                        <div class="w-1.5 h-1.5 rounded-full bg-emerald-400 mt-2 flex-shrink-0"></div>
+                        <div><p class="text-white/70 text-sm font-medium">Ruido Laboral</p><p class="text-white/30 text-xs">NOM-011-STPS · Nivel de presión sonora</p></div>
+                    </div>
+                    <div class="flex items-start gap-3 p-3 rounded-lg bg-white/[0.02]">
+                        <div class="w-1.5 h-1.5 rounded-full bg-emerald-400 mt-2 flex-shrink-0"></div>
+                        <div><p class="text-white/70 text-sm font-medium">Condiciones Térmicas</p><p class="text-white/30 text-xs">NOM-015-STPS · Índice WBGT</p></div>
+                    </div>
+                    <div class="flex items-start gap-3 p-3 rounded-lg bg-white/[0.02]">
+                        <div class="w-1.5 h-1.5 rounded-full bg-emerald-400 mt-2 flex-shrink-0"></div>
+                        <div><p class="text-white/70 text-sm font-medium">Vibraciones</p><p class="text-white/30 text-xs">NOM-024-STPS · Cuerpo entero y mano-brazo</p></div>
+                    </div>
+                    <div class="flex items-start gap-3 p-3 rounded-lg bg-white/[0.02]">
+                        <div class="w-1.5 h-1.5 rounded-full bg-emerald-400 mt-2 flex-shrink-0"></div>
+                        <div><p class="text-white/70 text-sm font-medium">Verificación de Tierras Físicas</p><p class="text-white/30 text-xs">NOM-022-STPS · Continuidad y resistencia</p></div>
+                    </div>
+                </div>
+            </div>
+            <div class="reveal glass-card p-8 md:p-10">
+                <div class="flex items-center gap-3 mb-8">
+                    <div class="w-10 h-10 rounded-lg bg-emerald-500/10 flex items-center justify-center">
+                        <i data-lucide="file-text" class="w-5 h-5 text-emerald-400"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-white font-bold text-base">Gestión Normativa y Riesgos</h3>
+                        <p class="text-white/30 text-xs">Diseño · Implementación · Blindaje</p>
+                    </div>
+                </div>
+                <div class="space-y-4">
+                    <div class="flex items-start gap-3 p-3 rounded-lg bg-white/[0.02]">
+                        <div class="w-1.5 h-1.5 rounded-full bg-emerald-400 mt-2 flex-shrink-0"></div>
+                        <div><p class="text-white/70 text-sm font-medium">Programa de Seguridad y Salud</p><p class="text-white/30 text-xs">NOM-030-STPS · Diseño e implementación completa</p></div>
+                    </div>
+                    <div class="flex items-start gap-3 p-3 rounded-lg bg-white/[0.02]">
+                        <div class="w-1.5 h-1.5 rounded-full bg-emerald-400 mt-2 flex-shrink-0"></div>
+                        <div><p class="text-white/70 text-sm font-medium">Pruebas y Exámenes No Destructivos</p><p class="text-white/30 text-xs">END para Recipientes Sujetos a Presión</p></div>
+                    </div>
+                    <div class="flex items-start gap-3 p-3 rounded-lg bg-white/[0.02]">
+                        <div class="w-1.5 h-1.5 rounded-full bg-emerald-400 mt-2 flex-shrink-0"></div>
+                        <div><p class="text-white/70 text-sm font-medium">Protección Civil</p><p class="text-white/30 text-xs">Integración de Comisiones y Programas Internos</p></div>
+                    </div>
+                    <div class="flex items-start gap-3 p-3 rounded-lg bg-white/[0.02]">
+                        <div class="w-1.5 h-1.5 rounded-full bg-emerald-400 mt-2 flex-shrink-0"></div>
+                        <div><p class="text-white/70 text-sm font-medium">Factores Psicosociales</p><p class="text-white/30 text-xs">NOM-035-STPS · Identificación, análisis y prevención</p></div>
+                    </div>
+                    <div class="flex items-start gap-3 p-3 rounded-lg bg-white/[0.02]">
+                        <div class="w-1.5 h-1.5 rounded-full bg-emerald-400 mt-2 flex-shrink-0"></div>
+                        <div><p class="text-white/70 text-sm font-medium">Ergonomía</p><p class="text-white/30 text-xs">NOM-036-STPS · Estudio ergonómico completo</p></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<div class="section-divider max-w-6xl mx-auto"></div>
+
+<!-- ===================== CATÁLOGO CAPACITACIÓN ===================== -->
+<section id="catalogo" class="relative z-10 py-24 md:py-40 px-6">
+    <div class="max-w-6xl mx-auto">
+        <div class="text-center mb-12">
+            <p class="reveal text-xs font-semibold tracking-[0.3em] uppercase text-emerald-400/60 mb-6">Formación Estratégica</p>
+            <h2 class="reveal font-display text-3xl md:text-5xl font-bold tracking-tight mb-4">
+                Catálogo de <span class="gradient-text">Capacitación</span>
+            </h2>
+            <p class="reveal text-white/40 text-base font-light max-w-xl mx-auto mb-2">Personal entrenado es personal que no detiene la producción.</p>
+            <p class="reveal text-emerald-400/60 text-xs font-semibold tracking-wider">TODOS LOS CURSOS INCLUYEN CONSTANCIA DC-3 ANTE LA STPS</p>
+        </div>
+
+        <div class="reveal flex flex-wrap justify-center gap-3 mb-12" id="catalog-tabs">
+            <button class="tab-btn active" data-tab="higiene">Higiene y Seguridad</button>
+            <button class="tab-btn" data-tab="brigadas">Brigadas y Protección Civil</button>
+            <button class="tab-btn" data-tab="normas">Seguridad Industrial · NOMs</button>
+            <button class="tab-btn" data-tab="estudios">Estudios y Mediciones</button>
+        </div>
+
+        <div id="catalog-panels">
+            <div class="tab-panel active grid sm:grid-cols-2 lg:grid-cols-3 gap-4" data-panel="higiene"></div>
+            <div class="tab-panel grid sm:grid-cols-2 lg:grid-cols-3 gap-4" data-panel="brigadas"></div>
+            <div class="tab-panel grid sm:grid-cols-2 lg:grid-cols-3 gap-4" data-panel="normas"></div>
+            <div class="tab-panel grid sm:grid-cols-2 lg:grid-cols-3 gap-4" data-panel="estudios"></div>
+        </div>
+
+        <div class="reveal text-center mt-10 p-6 rounded-xl bg-white/[0.02] border border-white/5">
+            <p class="text-white/30 text-sm">Los precios serán presentados en propuesta económica personalizada previa reunión. Todos los estudios incluyen informe técnico firmado por responsable.</p>
+        </div>
+    </div>
+</section>
+
+<div class="section-divider max-w-6xl mx-auto"></div>
+
+<!-- ===================== MARQUEE ===================== -->
+<section class="relative z-10 py-12 overflow-hidden border-y border-white/5">
+    <div class="marquee-track">
+        <span class="text-6xl md:text-8xl font-display font-bold text-white/[0.03] whitespace-nowrap">VÉRTICE EHS · BLINDAJE OPERATIVO · CERO IMPUNIDAD · </span>
+        <span class="text-6xl md:text-8xl font-display font-bold text-white/[0.03] whitespace-nowrap">VÉRTICE EHS · BLINDAJE OPERATIVO · CERO IMPUNIDAD · </span>
+    </div>
+</section>
+
+<!-- ===================== CONTACTO — DATOS CORREGIDOS ===================== -->
+<section id="contacto" class="relative z-10 py-24 md:py-40 px-6 overflow-hidden">
+    <div class="float-shape" style="width:800px;height:800px;background:#10b981;bottom:-300px;left:50%;transform:translateX(-50%);opacity:0.06;"></div>
+    <div class="max-w-4xl mx-auto text-center relative">
+        <p class="reveal text-xs font-semibold tracking-[0.3em] uppercase text-emerald-400/60 mb-6">El Siguiente Paso</p>
+        <h2 class="reveal font-display text-3xl md:text-5xl lg:text-6xl font-bold tracking-tight leading-tight mb-8">
+            La seguridad de tu planta ya no puede depender de la <span class="gradient-text-warm">suerte</span>.
+        </h2>
+        <p class="reveal text-white/50 text-lg font-light leading-relaxed mb-12 max-w-xl mx-auto">
+            Nuestro único compromiso es garantizar que tu gente regrese viva a casa y tu empresa opere con total impunidad legal.
+        </p>
+
+        <!-- CTA Principal -->
+        <div class="reveal inline-flex flex-col sm:flex-row gap-4 mb-20">
+            <a href="mailto:ventas@verticeehs.com" class="inline-flex items-center justify-center gap-2 px-10 py-5 bg-white text-black text-sm font-bold rounded-xl hover:bg-emerald-50 hover:scale-105 transition-all duration-300" style="box-shadow: 0 0 40px rgba(16,185,129,0.25);">
+                <i data-lucide="mail" class="w-4 h-4"></i>
+                Hablemos de Ingeniería
+            </a>
+        </div>
+
+        <!-- Canales Generales -->
+        <div class="reveal grid sm:grid-cols-3 gap-5 mb-8">
+            <a href="https://www.verticeehs.com" target="_blank" class="specialist-card p-6 text-center">
+                <i data-lucide="globe" class="w-5 h-5 text-emerald-400 mx-auto mb-3"></i>
+                <p class="text-white/70 text-sm font-medium">www.verticeehs.com</p>
+                <p class="text-white/30 text-xs mt-1">Sitio Web</p>
+            </a>
+            <a href="mailto:ventas@verticeehs.com" class="specialist-card p-6 text-center">
+                <i data-lucide="mail" class="w-5 h-5 text-emerald-400 mx-auto mb-3"></i>
+                <p class="text-white/70 text-sm font-medium">ventas@verticeehs.com</p>
+                <p class="text-white/30 text-xs mt-1">Correo General</p>
+            </a>
+            <div class="specialist-card p-6 text-center">
+                <i data-lucide="map-pin" class="w-5 h-5 text-emerald-400 mx-auto mb-3"></i>
+                <p class="text-white/70 text-sm font-medium">Puebla, México</p>
+                <p class="text-white/30 text-xs mt-1">Cobertura Nacional</p>
+            </div>
+        </div>
+
+        <!-- Especialistas -->
+        <div class="reveal mt-12">
+            <p class="text-[10px] font-semibold tracking-[0.3em] uppercase text-white/20 mb-6">Tu Punto de Contacto Directo</p>
+            <div class="grid sm:grid-cols-2 gap-5">
+                <!-- Oswaldo Galán -->
+                <div class="specialist-card p-7 text-left">
+                    <div class="flex items-center gap-4 mb-5">
+                        <div class="w-12 h-12 rounded-xl bg-emerald-500/10 border border-emerald-500/15 flex items-center justify-center flex-shrink-0">
+                            <i data-lucide="user-check" class="w-5 h-5 text-emerald-400"></i>
+                        </div>
+                        <div>
+                            <h4 class="text-white font-bold text-sm">Oswaldo Galán</h4>
+                            <p class="text-emerald-400/70 text-[10px] font-semibold tracking-[0.15em] uppercase">Especialista EHS</p>
+                        </div>
+                    </div>
+                    <div class="space-y-3">
+                        <a href="mailto:oswaldo.galan@verticeehs.com" class="flex items-center gap-3 group">
+                            <i data-lucide="mail" class="w-3.5 h-3.5 text-white/25 group-hover:text-emerald-400 transition-colors"></i>
+                            <span class="text-white/50 text-sm group-hover:text-white/80 transition-colors">oswaldo.galan@verticeehs.com</span>
+                        </a>
+                        <a href="tel:+522224596850" class="flex items-center gap-3 group">
+                            <i data-lucide="phone" class="w-3.5 h-3.5 text-white/25 group-hover:text-emerald-400 transition-colors"></i>
+                            <span class="text-white/50 text-sm group-hover:text-white/80 transition-colors">222 459 6850</span>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Emanuel Torres -->
+                <div class="specialist-card p-7 text-left">
+                    <div class="flex items-center gap-4 mb-5">
+                        <div class="w-12 h-12 rounded-xl bg-emerald-500/10 border border-emerald-500/15 flex items-center justify-center flex-shrink-0">
+                            <i data-lucide="user-check" class="w-5 h-5 text-emerald-400"></i>
+                        </div>
+                        <div>
+                            <h4 class="text-white font-bold text-sm">Emanuel Torres</h4>
+                            <p class="text-emerald-400/70 text-[10px] font-semibold tracking-[0.15em] uppercase">Especialista EHS</p>
+                        </div>
+                    </div>
+                    <div class="space-y-3">
+                        <a href="mailto:emanuel.torres@verticeehs.com" class="flex items-center gap-3 group">
+                            <i data-lucide="mail" class="w-3.5 h-3.5 text-white/25 group-hover:text-emerald-400 transition-colors"></i>
+                            <span class="text-white/50 text-sm group-hover:text-white/80 transition-colors">emanuel.torres@verticeehs.com</span>
+                        </a>
+                        <a href="tel:+522229314656" class="flex items-center gap-3 group">
+                            <i data-lucide="phone" class="w-3.5 h-3.5 text-white/25 group-hover:text-emerald-400 transition-colors"></i>
+                            <span class="text-white/50 text-sm group-hover:text-white/80 transition-colors">222 931 4656</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<div class="section-divider max-w-6xl mx-auto"></div>
+
+<!-- ===================== FOOTER ===================== -->
+<footer class="relative z-10 py-12 px-6">
+    <div class="max-w-6xl mx-auto flex flex-col items-center gap-8">
+        <div class="footer-logo-backdrop reveal">
+            <img
+                src="https://z-cdn-media.chatglm.cn/files/bd9f2e19-3f69-449d-904d-61e7c2c86a8e.png?auth_key=1876662757-c52ef375823340c7aebf21dc4f6df6fe-0-724bd84d8f5eec9d5300a7b9e1f2088f"
+                alt="VÉRTICE EHS"
+                class="h-14 md:h-16 w-auto"
+                style="filter: brightness(1.1);"
+            >
+        </div>
+        <div class="flex flex-col md:flex-row items-center gap-4 text-center">
+            <span class="text-white/25 text-xs tracking-wider">VÉRTICE EHS © 2025</span>
+            <span class="hidden md:block text-white/10">·</span>
+            <span class="text-white/20 text-xs">Ingeniería que blinda. Cumplimiento que transforma.</span>
+        </div>
+    </div>
+</footer>
+
+<!-- ===================== CONTRAPORTADA — LOGO METÁLICO ===================== -->
+<section class="contraportada relative z-10">
+    <div class="contraportada-bg"></div>
+    <div class="contraportada-grid"></div>
+    <div class="absolute top-1/4 left-1/4 w-1 h-1 rounded-full bg-emerald-400/30 glow-dot"></div>
+    <div class="absolute top-1/3 right-1/3 w-0.5 h-0.5 rounded-full bg-cyan-400/20"></div>
+    <div class="absolute bottom-1/3 left-1/3 w-0.5 h-0.5 rounded-full bg-emerald-400/20"></div>
+    <div class="absolute bottom-1/4 right-1/4 w-1 h-1 rounded-full bg-cyan-400/30 glow-dot"></div>
+
+    <div class="relative z-10 flex flex-col items-center px-6">
+        <div class="reveal metal-logo-frame mb-10">
+            <div class="metal-logo-inner p-6 md:p-8">
+                <img
+                    src="https://z-cdn-media.chatglm.cn/files/363c73fb-f3d6-45d5-8572-874c2850b88c.png?auth_key=1876662757-3ccbafc018d24628a279fc5dab63a884-0-64fcac3eefb624d4a05316308c4fa2da"
+                    alt="VÉRTICE EHS — Logo Metálico"
+                    class="w-[320px] md:w-[480px] lg:w-[560px] h-auto"
+                >
+            </div>
+        </div>
+        <div class="reveal w-16 h-px bg-gradient-to-r from-transparent via-emerald-500/40 to-transparent mb-8"></div>
+        <p class="reveal text-white/15 text-[10px] tracking-[0.35em] uppercase text-center">
+            Consultoría Senior en Seguridad, Salud y Medio Ambiente
+        </p>
+        <p class="reveal text-white/10 text-[10px] tracking-[0.3em] uppercase text-center mt-2">
+            Puebla, México · Cobertura Nacional
+        </p>
+    </div>
+</section>
+
+<!-- ===================== SCRIPTS ===================== -->
+<script>
+const courses = {
+    higiene: [
+        { name: 'NOM-009-STPS · Trabajos en Alturas', hours: '8 hrs', desc: 'Sistemas anticaídas y rescate. Para personal con actividades a más de 1.80 m.' },
+        { name: 'NOM-033-STPS · Espacios Confinados', hours: '8 hrs', desc: 'Atmósferas peligrosas, permisos de trabajo y rescate básico.' },
+        { name: 'NOM-029-STPS · Instalaciones Eléctricas', hours: '8 hrs', desc: 'Seguridad en mantenimiento eléctrico y operación de equipos.' },
+        { name: 'Manejo de Sustancias Químicas Peligrosas', hours: '8 hrs', desc: 'Identificación, almacenamiento, manejo seguro. Alineado a NOM-005 / SEMARNAT.' },
+        { name: 'Medidas de Seguridad para Montacargas', hours: '8 hrs', desc: 'Operación segura, revisión diaria, manejo de cargas. NOM-006-STPS.' },
+        { name: 'NOM-002-STPS · Prevención contra Incendios', hours: '8 hrs', desc: 'Teórico-práctico. Uso de extintores, clasificación de fuegos y evacuación.' },
+        { name: 'NOM-026-STPS · Colores y Señales de Seguridad', hours: '8 hrs', desc: 'Interpretación y colocación de señalética. Identificación de riesgos en tuberías.' },
+        { name: 'NOM-027-STPS · Soldadura y Corte', hours: '8 hrs', desc: 'Riesgos: radiación, humos metálicos, EPP requerido, permisos en caliente.' },
+        { name: 'NOM-035-STPS · Factores Psicosociales', hours: '8 hrs', desc: 'Identificación, análisis y prevención. Incluye cuestionarios y plan de acción.' },
+        { name: 'Manejo Defensivo y Educación Vial', hours: '16 hrs', desc: 'Para conductores de vehículos de empresa. Técnicas y normativa vial.' },
+        { name: 'Primeros Auxilios', hours: '8 hrs', desc: 'Atención inicial ante emergencias. Alineado a requisitos de brigadas.' },
+    ],
+    brigadas: [
+        { name: '¿Cómo Salvar una Vida? · Brigadas Integral', hours: '80 hrs', desc: 'Formación completa: primeros auxilios, evacuación, combate de incendios y PC.' },
+        { name: 'Reanimación Cerebro Cardio Pulmonar (RCP)', hours: '16 hrs', desc: 'RCP adulto, pediátrica y uso de DEA. Práctica con maniquís.' },
+        { name: 'Signos Vitales', hours: '10 hrs', desc: 'Medición e interpretación. Requisito para brigadas de primeros auxilios.' },
+        { name: 'Búsqueda y Rescate', hours: '16 hrs', desc: 'Técnicas de localización y extracción de víctimas en interior de edificios.' },
+        { name: 'Elaboración de Simulacros', hours: '16 hrs', desc: 'Diseño, coordinación y evaluación. Cumplimiento Ley de PC Puebla.' },
+        { name: 'Evacuación y Repliegue', hours: '16 hrs', desc: 'Rutas, puntos de reunión, conteo de personal y roles de brigada.' },
+        { name: 'La Comunicación en una Emergencia', hours: '8 hrs', desc: 'Protocolos internos, autoridades, uso de radios y señales.' },
+        { name: 'Química del Fuego', hours: '18 hrs', desc: 'Triángulo y tetraedro del fuego, clases de incendio, agentes extinguidores, BLEVE.' },
+        { name: 'NOM-001-STPS · Condiciones en Edificios', hours: '12 hrs', desc: 'Verificación de condiciones físicas, pasillos, techos y salidas.' },
+        { name: 'NOM-017-STPS · Equipo de Protección Personal', hours: '8 hrs', desc: 'Selección, uso correcto, almacenamiento y vida útil según riesgo.' },
+    ],
+    normas: [
+        { name: 'NOM-019-STPS · Comisiones de Seguridad e Higiene', hours: '12 hrs', desc: 'Integración, funciones, calendario de recorridos y actas. Cumplimiento completo.' },
+        { name: 'NOM-030-STPS · Programa Preventivo de SST', hours: '24 hrs', desc: 'Diseño e implementación del Programa de Seguridad y Salud en el Trabajo.' },
+        { name: 'NOM-031-STPS · Seguridad en Construcciones', hours: '24 hrs', desc: 'Obras de remodelación, mantenimiento mayor y construcción en centro de trabajo.' },
+    ],
+    estudios: [
+        { name: 'Iluminación en el Centro de Trabajo', hours: 'Por área', desc: 'Medición luxométrica conforme a NOM-025-STPS. Informe técnico y recomendaciones.' },
+        { name: 'Ruido Laboral', hours: 'Por área', desc: 'Nivel de presión sonora continuo equivalente. NOM-011-STPS.' },
+        { name: 'Condiciones Térmicas Elevadas / Abatidas', hours: 'Por área', desc: 'Evaluación de estrés térmico e índice WBGT. NOM-015-STPS.' },
+        { name: 'Vibraciones', hours: 'Por área', desc: 'Medición cuerpo entero y mano-brazo. NOM-024-STPS.' },
+        { name: 'Puesta a Tierra / Tierras Físicas', hours: 'Por punto', desc: 'Verificación de continuidad y resistencia. NOM-022-STPS.' },
+    ]
+};
+
+function renderCourses() {
+    for (const [key, items] of Object.entries(courses)) {
+        const panel = document.querySelector(`[data-panel="${key}"]`);
+        panel.innerHTML = items.map(c => `
+            <div class="course-card">
+                <div class="flex items-start justify-between gap-3 mb-3">
+                    <h4 class="text-white/80 text-sm font-semibold leading-tight">${c.name}</h4>
+                    <span class="flex-shrink-0 text-[10px] font-bold tracking-wider uppercase px-2 py-1 rounded-md bg-emerald-500/10 text-emerald-400 border border-emerald-500/15">${c.hours}</span>
+                </div>
+                <p class="text-white/35 text-xs font-light leading-relaxed">${c.desc}</p>
+            </div>
+        `).join('');
+    }
+}
+renderCourses();
+
+document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.querySelector(`[data-panel="${btn.dataset.tab}"]`).classList.add('active');
+    });
+});
+
+const loaderFill = document.getElementById('loader-fill');
+let loadProgress = 0;
+const loadInterval = setInterval(() => {
+    loadProgress += Math.random() * 15 + 5;
+    if (loadProgress >= 100) {
+        loadProgress = 100;
+        clearInterval(loadInterval);
+        setTimeout(() => {
+            document.getElementById('preloader').classList.add('hidden');
+            initAnimations();
+        }, 400);
+    }
+    loaderFill.style.width = loadProgress + '%';
+}, 150);
+
+const canvas = document.getElementById('particle-canvas');
+const ctx = canvas.getContext('2d');
+let particles = [];
+const PARTICLE_COUNT = 60;
+
+function resizeCanvas() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+}
+resizeCanvas();
+window.addEventListener('resize', resizeCanvas);
+
+class Particle {
+    constructor() { this.reset(); }
+    reset() {
+        this.x = Math.random() * canvas.width;
+        this.y = Math.random() * canvas.height;
+        this.size = Math.random() * 1.5 + 0.5;
+        this.speedX = (Math.random() - 0.5) * 0.3;
+        this.speedY = (Math.random() - 0.5) * 0.3;
+        this.opacity = Math.random() * 0.3 + 0.05;
+    }
+    update() {
+        this.x += this.speedX;
+        this.y += this.speedY;
+        if (this.x < 0 || this.x > canvas.width || this.y < 0 || this.y > canvas.height) this.reset();
+    }
+    draw() {
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(16, 185, 129, ${this.opacity})`;
+        ctx.fill();
+    }
+}
+
+for (let i = 0; i < PARTICLE_COUNT; i++) particles.push(new Particle());
+
+function drawConnections() {
+    for (let i = 0; i < particles.length; i++) {
+        for (let j = i + 1; j < particles.length; j++) {
+            const dx = particles[i].x - particles[j].x;
+            const dy = particles[i].y - particles[j].y;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            if (dist < 120) {
+                ctx.beginPath();
+                ctx.moveTo(particles[i].x, particles[i].y);
+                ctx.lineTo(particles[j].x, particles[j].y);
+                ctx.strokeStyle = `rgba(16, 185, 129, ${0.04 * (1 - dist / 120)})`;
+                ctx.lineWidth = 0.5;
+                ctx.stroke();
+            }
+        }
+    }
+}
+
+function animateParticles() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    particles.forEach(p => { p.update(); p.draw(); });
+    drawConnections();
+    requestAnimationFrame(animateParticles);
+}
+animateParticles();
+
+window.addEventListener('scroll', () => {
+    const scrollTop = window.scrollY;
+    const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+    const progress = (scrollTop / docHeight) * 100;
+    document.getElementById('scroll-progress').style.width = progress + '%';
+});
+
+function initAnimations() {
+    gsap.registerPlugin(ScrollTrigger);
+
+    gsap.utils.toArray('.reveal').forEach((el, i) => {
+        gsap.fromTo(el,
+            { opacity: 0, y: 40 },
+            {
+                opacity: 1, y: 0,
+                duration: 0.9,
+                ease: 'power2.out',
+                scrollTrigger: {
+                    trigger: el,
+                    start: 'top 88%',
+                    toggleActions: 'play none none none'
+                },
+                delay: i % 4 * 0.1
+            }
+        );
+    });
+
+    gsap.utils.toArray('.stat-value').forEach(el => {
+        const target = parseFloat(el.dataset.count);
+        const suffix = el.dataset.suffix || '';
+        const prefix = el.textContent.startsWith('$') ? '$' : '';
+
+        ScrollTrigger.create({
+            trigger: el,
+            start: 'top 85%',
+            once: true,
+            onEnter: () => {
+                gsap.to({ val: 0 }, {
+                    val: target,
+                    duration: 2,
+                    ease: 'power2.out',
+                    onUpdate: function() {
+                        const v = this.targets()[0].val;
+                        if (target === 2.8) {
+                            el.textContent = prefix + v.toFixed(1) + suffix;
+                        } else if (target === 0) {
+                            el.textContent = '0' + suffix;
+                        } else {
+                            el.textContent = prefix + Math.round(v) + suffix;
+                        }
+                    }
+                });
+            }
+        });
+    });
+
+    const sections = ['hero','manifiesto','adn','pilares','tecnologia','servicios','catalogo','contacto'];
+    sections.forEach(id => {
+        ScrollTrigger.create({
+            trigger: '#' + id,
+            start: 'top center',
+            end: 'bottom center',
+            onEnter: () => updateSideNav(id),
+            onEnterBack: () => updateSideNav(id)
+        });
+    });
+}
+
+function updateSideNav(activeId) {
+    document.querySelectorAll('.side-nav-dot').forEach(dot => {
+        dot.classList.toggle('active', dot.dataset.section === activeId);
+    });
+}
+
+document.querySelectorAll('.side-nav-dot').forEach(dot => {
+    dot.addEventListener('click', () => {
+        document.getElementById(dot.dataset.section).scrollIntoView({ behavior: 'smooth' });
+    });
+});
+
+document.querySelectorAll('a[href^="#"]').forEach(a => {
+    a.addEventListener('click', e => {
+        e.preventDefault();
+        const target = document.querySelector(a.getAttribute('href'));
+        if (target) target.scrollIntoView({ behavior: 'smooth' });
+    });
+});
+
+lucide.createIcons();
+</script>
+</body>
+</html>
