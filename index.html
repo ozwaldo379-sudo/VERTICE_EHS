@@ -1015,11 +1015,21 @@ function animateParticles() {
 }
 animateParticles();
 
+// ⚡ Bolt Optimization: Use requestAnimationFrame to debounce scroll events
+// This prevents layout thrashing by ensuring DOM updates sync with the browser's refresh rate,
+// significantly reducing main-thread blocking and improving scroll performance.
+let ticking = false;
 window.addEventListener('scroll', () => {
-    const scrollTop = window.scrollY;
-    const docHeight = document.documentElement.scrollHeight - window.innerHeight;
-    const progress = (scrollTop / docHeight) * 100;
-    document.getElementById('scroll-progress').style.width = progress + '%';
+    if (!ticking) {
+        window.requestAnimationFrame(() => {
+            const scrollTop = window.scrollY;
+            const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+            const progress = (scrollTop / docHeight) * 100;
+            document.getElementById('scroll-progress').style.width = progress + '%';
+            ticking = false;
+        });
+        ticking = true;
+    }
 });
 
 function initAnimations() {
