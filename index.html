@@ -989,13 +989,15 @@ class Particle {
 
 for (let i = 0; i < PARTICLE_COUNT; i++) particles.push(new Particle());
 
+// ⚡ Bolt: Optimize O(N^2) loop by avoiding unnecessary Math.sqrt calculations using squared distance
 function drawConnections() {
     for (let i = 0; i < particles.length; i++) {
         for (let j = i + 1; j < particles.length; j++) {
             const dx = particles[i].x - particles[j].x;
             const dy = particles[i].y - particles[j].y;
-            const dist = Math.sqrt(dx * dx + dy * dy);
-            if (dist < 120) {
+            const distSq = dx * dx + dy * dy;
+            if (distSq < 14400) { // 120 * 120
+                const dist = Math.sqrt(distSq);
                 ctx.beginPath();
                 ctx.moveTo(particles[i].x, particles[i].y);
                 ctx.lineTo(particles[j].x, particles[j].y);
@@ -1015,12 +1017,22 @@ function animateParticles() {
 }
 animateParticles();
 
+// ⚡ Bolt: Cache DOM element and debounce scroll event with rAF to prevent layout thrashing
+const scrollProgressBar = document.getElementById('scroll-progress');
+let ticking = false;
+
 window.addEventListener('scroll', () => {
-    const scrollTop = window.scrollY;
-    const docHeight = document.documentElement.scrollHeight - window.innerHeight;
-    const progress = (scrollTop / docHeight) * 100;
-    document.getElementById('scroll-progress').style.width = progress + '%';
-});
+    if (!ticking) {
+        window.requestAnimationFrame(() => {
+            const scrollTop = window.scrollY;
+            const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+            const progress = (scrollTop / docHeight) * 100;
+            scrollProgressBar.style.width = progress + '%';
+            ticking = false;
+        });
+        ticking = true;
+    }
+}, { passive: true });
 
 function initAnimations() {
     gsap.registerPlugin(ScrollTrigger);
