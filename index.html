@@ -61,7 +61,9 @@
         #scroll-progress {
             position: fixed; top: 0; left: 0; height: 2px; z-index: 8000;
             background: linear-gradient(90deg, #10b981, #34d399, #06b6d4);
-            width: 0%; transition: width 0.1s linear;
+            /* Bolt optimization: Use transform scaleX for GPU acceleration instead of width to prevent layout thrashing */
+            width: 100%; transform-origin: left; transform: scaleX(0); transition: transform 0.1s linear;
+            will-change: transform;
             box-shadow: 0 0 12px rgba(16,185,129,0.5);
         }
 
@@ -1015,12 +1017,25 @@ function animateParticles() {
 }
 animateParticles();
 
-window.addEventListener('scroll', () => {
-    const scrollTop = window.scrollY;
-    const docHeight = document.documentElement.scrollHeight - window.innerHeight;
-    const progress = (scrollTop / docHeight) * 100;
-    document.getElementById('scroll-progress').style.width = progress + '%';
+/* Bolt optimization: Throttle scroll event with requestAnimationFrame and cache expensive layout calcs */
+let ticking = false;
+let docHeight = document.documentElement.scrollHeight - window.innerHeight;
+
+window.addEventListener('resize', () => {
+    docHeight = document.documentElement.scrollHeight - window.innerHeight;
 });
+
+window.addEventListener('scroll', () => {
+    if (!ticking) {
+        window.requestAnimationFrame(() => {
+            const scrollTop = window.scrollY;
+            const progress = (scrollTop / docHeight);
+            document.getElementById('scroll-progress').style.transform = `scaleX(${progress})`;
+            ticking = false;
+        });
+        ticking = true;
+    }
+}, { passive: true });
 
 function initAnimations() {
     gsap.registerPlugin(ScrollTrigger);
