@@ -1015,11 +1015,24 @@ function animateParticles() {
 }
 animateParticles();
 
+// ⚡ BOLT: Cached the progress bar element and used requestAnimationFrame to throttle
+// style updates on scroll, preventing layout thrashing and unnecessary re-renders.
+const scrollProgressBar = document.getElementById('scroll-progress');
+let scrollTicking = false;
+
 window.addEventListener('scroll', () => {
-    const scrollTop = window.scrollY;
-    const docHeight = document.documentElement.scrollHeight - window.innerHeight;
-    const progress = (scrollTop / docHeight) * 100;
-    document.getElementById('scroll-progress').style.width = progress + '%';
+    if (!scrollTicking) {
+        window.requestAnimationFrame(() => {
+            const scrollTop = window.scrollY;
+            const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+            const progress = (scrollTop / docHeight) * 100;
+            if (scrollProgressBar) {
+                scrollProgressBar.style.width = progress + '%';
+            }
+            scrollTicking = false;
+        });
+        scrollTicking = true;
+    }
 });
 
 function initAnimations() {
