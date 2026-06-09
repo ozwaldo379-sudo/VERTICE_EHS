@@ -1,0 +1,3 @@
+## 2025-06-09 - [Scroll Event Layout Thrashing]
+**Learning:** Found an anti-pattern in the codebase where a high-frequency event (scroll) synchronously queried DOM layout properties (`scrollY`, `scrollHeight`, `innerHeight`) and immediately mutated styles (`width`), forcing the browser to perform synchronous layout and paint operations multiple times per frame (layout thrashing).
+**Action:** When handling high-frequency events like `scroll` or `mousemove`, always decouple state measurement/mutation from the event itself by throttling with `requestAnimationFrame`. Additionally, mark non-preventable scroll listeners as `{ passive: true }` so the browser can optimize scrolling performance.

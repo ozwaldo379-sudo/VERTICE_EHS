@@ -1015,12 +1015,22 @@ function animateParticles() {
 }
 animateParticles();
 
+// ⚡ Bolt: Optimize scroll performance by using requestAnimationFrame and passive event listener
+// This prevents layout thrashing and ensures smooth 60fps scrolling by decoupling
+// DOM updates from the high-frequency scroll event.
+let isScrolling = false;
 window.addEventListener('scroll', () => {
-    const scrollTop = window.scrollY;
-    const docHeight = document.documentElement.scrollHeight - window.innerHeight;
-    const progress = (scrollTop / docHeight) * 100;
-    document.getElementById('scroll-progress').style.width = progress + '%';
-});
+    if (!isScrolling) {
+        window.requestAnimationFrame(() => {
+            const scrollTop = window.scrollY;
+            const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+            const progress = (scrollTop / docHeight) * 100;
+            document.getElementById('scroll-progress').style.width = progress + '%';
+            isScrolling = false;
+        });
+        isScrolling = true;
+    }
+}, { passive: true });
 
 function initAnimations() {
     gsap.registerPlugin(ScrollTrigger);
