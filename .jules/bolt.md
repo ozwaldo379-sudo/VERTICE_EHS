@@ -1,0 +1,3 @@
+## 2024-05-24 - [Scroll Event Layout Thrashing]
+**Learning:** Found a scroll event listener in `index.html` that queried the DOM for the progress bar and calculated scroll height/progress synchronously on every single scroll tick without any throttling or debouncing. In a page with heavy particle animations and GSAP scroll triggers, this synchronous layout reading/writing is a critical anti-pattern that leads directly to layout thrashing and scroll jank.
+**Action:** When inspecting frontend performance, specifically search for `window.addEventListener('scroll'` and ensure DOM reads/writes within the handler are decoupled using `requestAnimationFrame`, DOM elements are cached outside the handler, and `{ passive: true }` is used to prevent blocking the main thread.
