@@ -1015,11 +1015,23 @@ function animateParticles() {
 }
 animateParticles();
 
+// ⚡ Bolt Optimization:
+// 1. Cache the DOM element lookup outside the scroll listener to prevent O(scroll_events) DOM queries.
+// 2. Throttle scroll event handling using requestAnimationFrame to sync with the browser's render cycle, reducing main thread blocking and layout thrashing.
+const scrollProgressEl = document.getElementById('scroll-progress');
+let ticking = false;
+
 window.addEventListener('scroll', () => {
-    const scrollTop = window.scrollY;
-    const docHeight = document.documentElement.scrollHeight - window.innerHeight;
-    const progress = (scrollTop / docHeight) * 100;
-    document.getElementById('scroll-progress').style.width = progress + '%';
+    if (!ticking) {
+        window.requestAnimationFrame(() => {
+            const scrollTop = window.scrollY;
+            const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+            const progress = (scrollTop / docHeight) * 100;
+            scrollProgressEl.style.width = progress + '%';
+            ticking = false;
+        });
+        ticking = true;
+    }
 });
 
 function initAnimations() {
