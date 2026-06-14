@@ -1015,12 +1015,22 @@ function animateParticles() {
 }
 animateParticles();
 
+// ⚡ Bolt Performance Optimization:
+// Use requestAnimationFrame to throttle DOM updates on scroll, preventing layout thrashing.
+// Added { passive: true } to improve scroll performance by telling the browser we won't call preventDefault().
+let isScrolling = false;
 window.addEventListener('scroll', () => {
-    const scrollTop = window.scrollY;
-    const docHeight = document.documentElement.scrollHeight - window.innerHeight;
-    const progress = (scrollTop / docHeight) * 100;
-    document.getElementById('scroll-progress').style.width = progress + '%';
-});
+    if (!isScrolling) {
+        window.requestAnimationFrame(() => {
+            const scrollTop = window.scrollY;
+            const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+            const progress = (scrollTop / docHeight) * 100;
+            document.getElementById('scroll-progress').style.width = progress + '%';
+            isScrolling = false;
+        });
+        isScrolling = true;
+    }
+}, { passive: true });
 
 function initAnimations() {
     gsap.registerPlugin(ScrollTrigger);
