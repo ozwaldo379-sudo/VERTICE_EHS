@@ -1,0 +1,3 @@
+## 2024-05-18 - Unthrottled DOM Queries in Scroll Listeners
+**Learning:** The application was directly querying the DOM (`document.getElementById`) and triggering layout recalculations synchronously on every high-frequency `scroll` event. This is a common performance anti-pattern that causes layout thrashing and main thread blocking, particularly noticeable during scrolling.
+**Action:** Always cache DOM element references outside of high-frequency event listeners. Use `requestAnimationFrame` to decouple state calculations and DOM updates from the immediate event dispatch, ensuring updates occur only once per render frame.
