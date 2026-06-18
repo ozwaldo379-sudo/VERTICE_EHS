@@ -1015,11 +1015,25 @@ function animateParticles() {
 }
 animateParticles();
 
+// ⚡ Bolt: Cache DOM element and throttle scroll events using requestAnimationFrame
+// Why: Prevents layout thrashing and main thread blocking on frequent scroll events.
+// Impact: Reduces CPU usage during scrolling and avoids dropped frames.
+const scrollProgressEl = document.getElementById('scroll-progress');
+let isScrolling = false;
+
 window.addEventListener('scroll', () => {
-    const scrollTop = window.scrollY;
-    const docHeight = document.documentElement.scrollHeight - window.innerHeight;
-    const progress = (scrollTop / docHeight) * 100;
-    document.getElementById('scroll-progress').style.width = progress + '%';
+    if (!isScrolling) {
+        window.requestAnimationFrame(() => {
+            const scrollTop = window.scrollY;
+            const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+            const progress = (scrollTop / docHeight) * 100;
+            if (scrollProgressEl) {
+                scrollProgressEl.style.width = progress + '%';
+            }
+            isScrolling = false;
+        });
+        isScrolling = true;
+    }
 });
 
 function initAnimations() {
