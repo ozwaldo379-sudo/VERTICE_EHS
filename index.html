@@ -1015,12 +1015,22 @@ function animateParticles() {
 }
 animateParticles();
 
+// ⚡ Bolt Performance Optimization: Throttled scroll event listener using requestAnimationFrame and cached DOM element
+const scrollProgressEl = document.getElementById('scroll-progress');
+let isScrolling = false;
+
 window.addEventListener('scroll', () => {
-    const scrollTop = window.scrollY;
-    const docHeight = document.documentElement.scrollHeight - window.innerHeight;
-    const progress = (scrollTop / docHeight) * 100;
-    document.getElementById('scroll-progress').style.width = progress + '%';
-});
+    if (!isScrolling) {
+        window.requestAnimationFrame(() => {
+            const scrollTop = window.scrollY;
+            const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+            const progress = (scrollTop / docHeight) * 100;
+            scrollProgressEl.style.width = progress + '%';
+            isScrolling = false;
+        });
+        isScrolling = true;
+    }
+}, { passive: true });
 
 function initAnimations() {
     gsap.registerPlugin(ScrollTrigger);
