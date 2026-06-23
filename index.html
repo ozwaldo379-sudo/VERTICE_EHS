@@ -1015,11 +1015,26 @@ function animateParticles() {
 }
 animateParticles();
 
+// ⚡ Bolt: Cache document height using ResizeObserver and throttle scroll with requestAnimationFrame
+let cachedDocHeight = document.documentElement.scrollHeight - window.innerHeight;
+const scrollProgressEl = document.getElementById('scroll-progress');
+let ticking = false;
+
+// Update cached height when document changes size
+const resizeObserver = new ResizeObserver(() => {
+    cachedDocHeight = document.documentElement.scrollHeight - window.innerHeight;
+});
+resizeObserver.observe(document.body);
+
 window.addEventListener('scroll', () => {
-    const scrollTop = window.scrollY;
-    const docHeight = document.documentElement.scrollHeight - window.innerHeight;
-    const progress = (scrollTop / docHeight) * 100;
-    document.getElementById('scroll-progress').style.width = progress + '%';
+    if (!ticking) {
+        window.requestAnimationFrame(() => {
+            const progress = (window.scrollY / cachedDocHeight) * 100;
+            scrollProgressEl.style.width = progress + '%';
+            ticking = false;
+        });
+        ticking = true;
+    }
 });
 
 function initAnimations() {
