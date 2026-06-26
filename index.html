@@ -61,7 +61,8 @@
         #scroll-progress {
             position: fixed; top: 0; left: 0; height: 2px; z-index: 8000;
             background: linear-gradient(90deg, #10b981, #34d399, #06b6d4);
-            width: 0%; transition: width 0.1s linear;
+            /* Bolt optimization: Use transform instead of width to prevent layout thrashing */
+            width: 100%; transform-origin: left; transform: scaleX(0);
             box-shadow: 0 0 12px rgba(16,185,129,0.5);
         }
 
@@ -1015,12 +1016,20 @@ function animateParticles() {
 }
 animateParticles();
 
+/* Bolt optimization: Throttle scroll event with requestAnimationFrame and use transform to avoid reflows */
+let ticking = false;
 window.addEventListener('scroll', () => {
-    const scrollTop = window.scrollY;
-    const docHeight = document.documentElement.scrollHeight - window.innerHeight;
-    const progress = (scrollTop / docHeight) * 100;
-    document.getElementById('scroll-progress').style.width = progress + '%';
-});
+    if (!ticking) {
+        window.requestAnimationFrame(() => {
+            const scrollTop = window.scrollY;
+            const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+            const progress = scrollTop / docHeight;
+            document.getElementById('scroll-progress').style.transform = `scaleX(${progress})`;
+            ticking = false;
+        });
+        ticking = true;
+    }
+}, { passive: true }); // Also adding { passive: true } to improve scroll performance
 
 function initAnimations() {
     gsap.registerPlugin(ScrollTrigger);
