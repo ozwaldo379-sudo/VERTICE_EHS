@@ -1015,12 +1015,26 @@ function animateParticles() {
 }
 animateParticles();
 
+// ⚡ Bolt Performance Optimization
+// Why: The previous implementation queried the DOM on every scroll event and executed synchronously,
+// causing layout thrashing and main thread blocking during fast scrolling.
+// Impact: Reduces DOM queries by 100% per scroll tick and offloads execution to the next frame.
+// Measurement: Profile scroll performance in DevTools; rendering time per frame is reduced.
+const scrollProgressBar = document.getElementById('scroll-progress');
+let isScrolling = false;
+
 window.addEventListener('scroll', () => {
-    const scrollTop = window.scrollY;
-    const docHeight = document.documentElement.scrollHeight - window.innerHeight;
-    const progress = (scrollTop / docHeight) * 100;
-    document.getElementById('scroll-progress').style.width = progress + '%';
-});
+    if (!isScrolling) {
+        window.requestAnimationFrame(() => {
+            const scrollTop = window.scrollY;
+            const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+            const progress = (scrollTop / docHeight) * 100;
+            scrollProgressBar.style.width = progress + '%';
+            isScrolling = false;
+        });
+        isScrolling = true;
+    }
+}, { passive: true }); // ⚡ Added passive: true to tell browser we won't preventDefault, allowing smoother scrolling
 
 function initAnimations() {
     gsap.registerPlugin(ScrollTrigger);
