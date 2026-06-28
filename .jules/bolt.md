@@ -1,0 +1,1 @@
+## 2024-06-28 - Optimized scroll event handler \n **Learning:** Caching DOM queries and using `requestAnimationFrame` avoids main thread blocking during fast scrolling. \n **Action:** Always look for and throttle scroll or resize events.
