@@ -1,0 +1,3 @@
+## 2024-10-24 - Throttling Scroll Events and Caching DOM Queries
+**Learning:** The codebase was querying the DOM (`document.getElementById('scroll-progress')`) inside an unthrottled `scroll` event handler, leading to potential layout thrashing and high CPU usage during scrolling.
+**Action:** Always cache DOM elements outside of high-frequency event listeners (like scroll or resize) and use `requestAnimationFrame` to decouple style updates from the event firing rate.
