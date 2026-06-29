@@ -1015,11 +1015,21 @@ function animateParticles() {
 }
 animateParticles();
 
+// ⚡ Bolt: Cache DOM element and throttle scroll event to prevent layout thrashing
+const scrollProgressEl = document.getElementById('scroll-progress');
+let ticking = false;
+
 window.addEventListener('scroll', () => {
-    const scrollTop = window.scrollY;
-    const docHeight = document.documentElement.scrollHeight - window.innerHeight;
-    const progress = (scrollTop / docHeight) * 100;
-    document.getElementById('scroll-progress').style.width = progress + '%';
+    if (!ticking) {
+        window.requestAnimationFrame(() => {
+            const scrollTop = window.scrollY;
+            const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+            const progress = (scrollTop / docHeight) * 100;
+            scrollProgressEl.style.width = progress + '%';
+            ticking = false;
+        });
+        ticking = true;
+    }
 });
 
 function initAnimations() {
