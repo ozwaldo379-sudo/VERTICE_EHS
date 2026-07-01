@@ -1015,12 +1015,20 @@ function animateParticles() {
 }
 animateParticles();
 
+// ⚡ Bolt: Use requestAnimationFrame and { passive: true } to prevent layout thrashing and unblock the main thread during frequent scroll events
+let isScrolling = false;
 window.addEventListener('scroll', () => {
-    const scrollTop = window.scrollY;
-    const docHeight = document.documentElement.scrollHeight - window.innerHeight;
-    const progress = (scrollTop / docHeight) * 100;
-    document.getElementById('scroll-progress').style.width = progress + '%';
-});
+    if (!isScrolling) {
+        window.requestAnimationFrame(() => {
+            const scrollTop = window.scrollY;
+            const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+            const progress = (scrollTop / docHeight) * 100;
+            document.getElementById('scroll-progress').style.width = progress + '%';
+            isScrolling = false;
+        });
+        isScrolling = true;
+    }
+}, { passive: true });
 
 function initAnimations() {
     gsap.registerPlugin(ScrollTrigger);

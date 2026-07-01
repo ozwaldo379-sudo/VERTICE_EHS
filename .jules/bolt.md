@@ -1,0 +1,3 @@
+## 2025-02-15 - Unthrottled Scroll Listeners Cause Layout Thrashing
+**Learning:** Frequent scroll events without `requestAnimationFrame` and passive listeners can block the main thread and cause layout thrashing in simple HTML/JS setups without frameworks.
+**Action:** Always throttle DOM updates within scroll/resize events using `requestAnimationFrame` and use `{ passive: true }` to unblock smooth scrolling.
