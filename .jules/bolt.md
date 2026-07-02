@@ -1,0 +1,3 @@
+## 2024-05-18 - Scroll Event Listener Layout Thrashing
+**Learning:** Found a performance bottleneck in `index.html` where `window.addEventListener('scroll', ...)` directly manipulates the DOM on every scroll event without throttling or `requestAnimationFrame`, and continuously queries the DOM for `#scroll-progress`. This causes layout thrashing and high main thread usage during scrolling.
+**Action:** Always use `requestAnimationFrame` for scroll event handlers and cache DOM queries outside the event listener to ensure smooth 60fps scrolling.
