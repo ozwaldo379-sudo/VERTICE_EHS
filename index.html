@@ -1015,12 +1015,25 @@ function animateParticles() {
 }
 animateParticles();
 
+// ⚡ Bolt Performance Optimization:
+// - Cached DOM element lookup to avoid querying on every scroll event.
+// - Added requestAnimationFrame (rAF) to throttle updates to browser paint cycles, preventing main thread blocking.
+// - Added { passive: true } to prevent scrolling jank by informing the browser we won't call preventDefault().
+const scrollProgress = document.getElementById('scroll-progress');
+let isScrolling = false;
+
 window.addEventListener('scroll', () => {
-    const scrollTop = window.scrollY;
-    const docHeight = document.documentElement.scrollHeight - window.innerHeight;
-    const progress = (scrollTop / docHeight) * 100;
-    document.getElementById('scroll-progress').style.width = progress + '%';
-});
+    if (!isScrolling) {
+        window.requestAnimationFrame(() => {
+            const scrollTop = window.scrollY;
+            const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+            const progress = (scrollTop / docHeight) * 100;
+            if (scrollProgress) scrollProgress.style.width = progress + '%';
+            isScrolling = false;
+        });
+        isScrolling = true;
+    }
+}, { passive: true });
 
 function initAnimations() {
     gsap.registerPlugin(ScrollTrigger);
