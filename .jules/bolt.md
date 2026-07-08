@@ -1,0 +1,3 @@
+## 2025-07-08 - Particle Physics Optimization
+**Learning:** The background particle animation runs an O(N²) inner loop using `Math.sqrt` on every frame, which can cause layout thrashing and high CPU usage on low-end devices. Since the system only connects particles closer than 120px, we can compare squared distances (`dx² + dy² < 14400`) to avoid the expensive square root calculation for the vast majority of non-connecting particles.
+**Action:** When inspecting canvas or WebGL physics simulations, always look for `Math.sqrt` inside hot loops. Distance comparisons should use squared values to skip expensive operations.
