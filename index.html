@@ -993,17 +993,21 @@ class Particle {
 
 for (let i = 0; i < PARTICLE_COUNT; i++) particles.push(new Particle());
 
+// ⚡ Bolt: Use squared distance comparison to avoid expensive Math.sqrt() in O(N^2) loop
 function drawConnections() {
+    const maxDist = 120;
+    const maxDistSq = maxDist * maxDist;
     for (let i = 0; i < particles.length; i++) {
         for (let j = i + 1; j < particles.length; j++) {
             const dx = particles[i].x - particles[j].x;
             const dy = particles[i].y - particles[j].y;
-            const dist = Math.sqrt(dx * dx + dy * dy);
-            if (dist < 120) {
+            const distSq = dx * dx + dy * dy;
+            if (distSq < maxDistSq) {
+                const dist = Math.sqrt(distSq); // Only calc sqrt when needed for opacity
                 ctx.beginPath();
                 ctx.moveTo(particles[i].x, particles[i].y);
                 ctx.lineTo(particles[j].x, particles[j].y);
-                ctx.strokeStyle = `rgba(16, 185, 129, ${0.04 * (1 - dist / 120)})`;
+                ctx.strokeStyle = `rgba(16, 185, 129, ${0.04 * (1 - dist / maxDist)})`;
                 ctx.lineWidth = 0.5;
                 ctx.stroke();
             }
