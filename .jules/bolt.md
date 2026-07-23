@@ -1,0 +1,3 @@
+## 2026-07-23 - Squared distance calculation pattern in O(N^2) animation loops
+**Learning:** Found a tight O(N^2) loop in the frontend animation where `Math.sqrt` was computed unconditionally for every particle pair distance check. In JS, avoiding `Math.sqrt` in favor of comparing squared distances for distant objects provides a measurable speedup in continuous animation frames without altering behavior.
+**Action:** Always check inner loops calculating distances, particularly in canvas animations or n-body physics, for opportunities to defer `Math.sqrt` until after an initial threshold check using squared distances.
