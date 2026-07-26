@@ -1,0 +1,9 @@
+{
+  "extends": [
+    "htmlhint:recommended"
+  ],
+  "rules": {
+    "doctype-first": false,
+    "tag-pair": true
+  }
+}
