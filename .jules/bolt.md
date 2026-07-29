@@ -1,0 +1,3 @@
+## 2024-07-29 - O(N^2) Canvas Animation Performance
+**Learning:** Found an $O(N^2)$ nested loop executing `Math.sqrt()` to calculate distance between particles during animation frames. This is a common performance bottleneck in canvas animations that can drastically lower frame rates.
+**Action:** Replaced the expensive `Math.sqrt()` call inside the inner loop with a squared distance comparison against a constant threshold. The `Math.sqrt()` operation was delayed and placed only inside the conditional block, so it only gets computed when absolutely necessary to calculate opacity for connected particles.
