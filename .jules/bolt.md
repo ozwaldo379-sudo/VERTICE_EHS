@@ -1,0 +1,3 @@
+## 2025-02-13 - Avoid Math.sqrt() in Animation Loops
+**Learning:** Found a classic performance bottleneck in the particle system's `drawConnections()` function where `Math.sqrt()` was being called inside a tight O(N^2) loop to calculate distances for 60 particles (up to 1,770 iterations per frame).
+**Action:** Replaced the condition `dist < 120` with `distSq < 14400` to evaluate squared distance. Now, `Math.sqrt()` is only invoked for the small subset of particles that actually fall within the connection threshold, drastically reducing CPU overhead during each frame's render loop without altering visual behavior.
